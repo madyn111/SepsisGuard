@@ -1,0 +1,21 @@
+# ===== SepsisGuard — ملفات لا تُرفع للمستودع =====
+
+# البيئة الافتراضية ومخلفات بايثون
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# قاعدة البيانات المحلية والمفتاح السري (خاصة بكل جهاز)
+data/
+*.db
+*.sqlite3
+.secret
+
+# مخرجات التطوير
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

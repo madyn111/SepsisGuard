@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<!--
+  SepsisGuard — صفحة تسجيل الدخول (تصميم "Panda Login")
+  • خلفية كحلية + وهج متحرك + خط نبضة قلب ECG.
+  • بطاقة بيضاء بلمعة عابرة، والباند يغطّي عينيه عند كتابة كلمة المرور.
+  • حركة 3D خفيفة تتبع المؤشر + الباندا يتنفّس ويرمش.
+-->
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل الدخول — SepsisGuard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%AC%3C/text%3E%3C/svg%3E" />
+  <style>
+    /* ===== خط أميري (من /static/fonts) ===== */
+    @font-face {
+      font-family: 'Amiri';
+      src: url('/static/fonts/Amiri-Regular.ttf') format('truetype');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Amiri';
+      src: url('/static/fonts/Amiri-Bold.ttf') format('truetype');
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
+
+    :root {
+      --blue: #3b82f6;
+      --blue-dark: #2563eb;
+      --blue-soft: #60a5fa;
+      --ink: #3f3554;            /* نص البطاقة */
+      --ink-soft: #6a617f;
+      --pink: #ff8bb1;
+      --bg-1: #0b1220;           /* كحلي الموقع */
+      --bg-2: #16233f;
+      --panda-dark: #5b6685;     /* أجزاء الباندا الداكنة */
+      --ease: cubic-bezier(.22, .61, .36, 1);
+      --ease-out: cubic-bezier(.16, 1, .3, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(1200px 620px at 80% -10%, var(--bg-2), var(--bg-1));
+      background-attachment: fixed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 18px;
+      font-family: 'Amiri', "Segoe UI", Tahoma, serif;
+      color: var(--ink);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============================================================
+       ✨ 1) الخلفية الحيّة: وهج متحرك + خط نبضة القلب
+       ============================================================ */
+    .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .aurora i {
+      position: absolute; display: block; border-radius: 50%;
+    }
+    .aurora i:nth-child(1) {
+      width: 62vmax; height: 62vmax; left: -22vmax; top: -26vmax;
+      background: radial-gradient(circle, rgba(59, 130, 246, .38), rgba(59, 130, 246, 0) 66%);
+      animation: drift1 24s var(--ease) infinite alternate;
+    }
+    .aurora i:nth-child(2) {
+      width: 54vmax; height: 54vmax; right: -20vmax; bottom: -24vmax;
+      background: radial-gradient(circle, rgba(56, 189, 248, .28), rgba(56, 189, 248, 0) 66%);
+      animation: drift2 31s var(--ease) infinite alternate;
+    }
+    .aurora i:nth-child(3) {
+      width: 40vmax; height: 40vmax; left: 42%; top: 26%;
+      background: radial-gradient(circle, rgba(147, 112, 219, .22), rgba(147, 112, 219, 0) 68%);
+      animation: drift3 27s var(--ease) infinite alternate;
+    }
+    @keyframes drift1 { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(7vmax,5vmax,0) scale(1.18); } }
+    @keyframes drift2 { from { transform: translate3d(0,0,0) scale(1.12); } to { transform: translate3d(-8vmax,-4vmax,0) scale(.94); } }
+    @keyframes drift3 { from { transform: translate3d(0,0,0) scale(.95); } to { transform: translate3d(-4vmax,6vmax,0) scale(1.15); } }
+
+    /* خط نبضة القلب (موضوع طبي) */
+    .ecg {
+      position: fixed; left: 0; right: 0; top: 50%; width: 100%; height: 300px;
+      transform: translateY(-50%); z-index: 0; pointer-events: none;
+      opacity: .5;
+    }
+    .ecg path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .ecg .base { stroke: rgba(96, 165, 250, .16); stroke-width: 2; }
+    .ecg .pulse {
+      stroke: #7dd3fc; stroke-width: 3;
+      stroke-dasharray: .09 .91; stroke-dashoffset: 1;
+      filter: drop-shadow(0 0 7px rgba(125, 211, 252, .95));
+      animation: ecgRun 4.6s linear infinite;
+    }
+    @keyframes ecgRun { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+    /* ============================================================
+       ✨ 2) حركة 3D خفيفة تتبع المؤشر
+       ============================================================ */
+    .stage {
+      position: relative; z-index: 1;
+      transform-style: preserve-3d;
+      transition: transform .4s var(--ease);
+      will-change: transform;
+    }
+
+    /* دخول ناعم للحاوية */
+    .container {
+      position: relative;
+      font-size: 16px;              /* كل المقاسات بالـ em لتتحجّم معاً */
+      width: 22em;
+      padding-top: 8.4em;           /* مكان رأس الباندا */
+      animation: stageIn .75s var(--ease-out) both;
+    }
+    @keyframes stageIn {
+      from { opacity: 0; transform: translateY(22px) scale(.985); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* ================= الباندا ================= */
+    .panda {
+      position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      transform-origin: 50% 92%;
+      animation: breathe 5.6s var(--ease) infinite;   /* تنفّس هادئ */
+    }
+    @keyframes breathe {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50%      { transform: translateY(-.22em) scale(1.014); }
+    }
+
+    .face {
+      position: absolute; top: 0; right: 50%; transform: translateX(50%);
+      width: 11.4em; height: 9.8em; background: #fff; border-radius: 50%;
+      box-shadow: 0 1.2em 2.4em rgba(0, 0, 0, .35);
+    }
+    .ear {
+      position: absolute; top: -1.05em; width: 3.7em; height: 3.7em;
+      background: var(--panda-dark); border-radius: 50%;
+    }
+    .ear-l { right: calc(50% + 2.4em); }
+    .ear-r { left: calc(50% + 2.4em); }
+
+    /* العيون + الرمش */
+    .eye {
+      position: absolute; top: 3.15em; width: 2.15em; height: 2.7em;
+      background: var(--panda-dark); border-radius: 50%; overflow: hidden;
+      transition: opacity .3s var(--ease), transform .3s var(--ease);
+    }
+    .eye-l { right: calc(50% + 1.15em); }
+    .eye-r { left: calc(50% + 1.15em); }
+    .eye i {                        /* لمعة العين */
+      position: absolute; top: .42em; right: .42em; width: .68em; height: .68em;
+      background: #fff; border-radius: 50%;
+    }
+    .eye .lid {                     /* الجفن: يرمش كل بضع ثوانٍ */
+      position: absolute; left: 0; right: 0; top: -2%;
+      height: 104%; background: #fff;
+      transform: scaleY(0); transform-origin: 50% 0%;
+      animation: blink 7.4s var(--ease) infinite;
+    }
+    @keyframes blink {
+      0%, 92.6%, 100% { transform: scaleY(0); }
+      94.6%, 95.6%    { transform: scaleY(1); }
+    }
+
+    /* الخدود */
+    .blush {
+      position: absolute; top: 4.75em; width: 1.85em; height: 1.05em;
+      background: var(--pink); border-radius: 50%; opacity: .95;
+    }
+    .blush-l { right: calc(50% + 3.15em); }
+    .blush-r { left: calc(50% + 3.15em); }
+
+    /* الأنف والفم */
+    .nose {
+      position: absolute; top: 4.5em; right: 50%; transform: translateX(50%);
+      width: 1.15em; height: .85em; background: var(--panda-dark);
+      border-radius: 50% 50% 62% 62%;
+    }
+    .mouth {
+      position: absolute; top: 5.35em; right: 50%; transform: translateX(50%);
+      width: 2.5em; height: 1.15em;
+    }
+    .mouth::before, .mouth::after {
+      content: ""; position: absolute; width: 1.25em; height: 1.15em;
+      border-bottom: .2em solid var(--panda-dark); border-radius: 0 0 50% 50%;
+    }
+    .mouth::before { right: 0; }
+    .mouth::after { left: 0; }
+
+    /* الأيدي: ترتفع لتغطية العينين عند الكتابة */
+    .hand {
+      position: absolute; top: 7.5em; width: 2.7em; height: 3.5em;
+      background: var(--panda-dark); border-radius: 1.25em;
+      transform-origin: 50% 100%;
+      transition: transform .5s var(--ease-out);
+      will-change: transform;
+    }
+    .hand-l { right: calc(50% + 5.1em); }
+    .hand-r { left: calc(50% + 5.1em); }
+
+    /* الكفوف: ثابتة تمامًا أسفل البطاقة */
+    .paw {
+      position: absolute; bottom: -1.7em; width: 3.3em; height: 3.7em;
+      background: var(--panda-dark); border-radius: 1.45em;
+    }
+    .paw-l { right: calc(50% + 3.1em); }
+    .paw-r { left: calc(50% + 3.1em); }
+    .paw::after {
+      content: ""; position: absolute; top: .5em; right: 1.34em;
+      width: .64em; height: .64em; background: #fff; border-radius: 50%;
+      box-shadow: 1.1em .48em #fff, -1.1em .48em #fff;
+    }
+
+    /* عند الكتابة في كلمة المرور: اليدان تصعدان (CSS خالص) */
+    .container.cover .hand-l,
+    .container:has(#password:focus) .hand-l { transform: translate(3.6em, -4.35em) rotate(16deg); }
+    .container.cover .hand-r,
+    .container:has(#password:focus) .hand-r { transform: translate(-3.6em, -4.35em) rotate(-16deg); }
+    .container.cover .eye,
+    .container:has(#password:focus) .eye { opacity: 0; transform: scale(.55); }
+
+    /* ================= البطاقة ================= */
+    .card {
+      position: relative; z-index: 2; overflow: hidden;
+      background: #fff; border-radius: .55em;
+      padding: 2.3em 2.3em 2.6em;
+      box-shadow: 0 1.4em 3em rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06);
+      animation: rise .6s var(--ease-out) both;
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+    /* لمعة ضوئية عابرة تمرّ على البطاقة من وقت لآخر */
+    .card::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(105deg, transparent 34%, rgba(96, 165, 250, .16) 50%, transparent 66%);
+      transform: translateX(-130%);
+      animation: sheen 8.5s var(--ease) 1.6s infinite;
+    }
+    @keyframes sheen {
+      0%   { transform: translateX(-130%); }
+      16%  { transform: translateX(130%); }
+      100% { transform: translateX(130%); }
+    }
+
+    .card h1 {
+      margin: 0 0 .05em; font-size: 1.7em; color: var(--ink);
+      text-align: center; font-weight: 700;
+    }
+    .card .sub {
+      margin: 0 0 1.05em; text-align: center;
+      font-size: 1.05em; color: var(--ink-soft);
+    }
+
+    /* التنبيهات */
+    .alert {
+      border-radius: .45em; padding: .5em .8em; font-size: 1em;
+      margin-bottom: .9em; line-height: 1.7; font-weight: 700;
+    }
+    .alert.bad { background: #fdecea; color: #b3261e; border: 1px solid #f5c6c2; }
+    .alert.ok { background: #eaf9e7; color: #2b7a1c; border: 1px solid #bfe6b6; }
+    .alert.info { background: #eef4fd; color: #1c4e91; border: 1px solid #c6dbf6; font-weight: 500; }
+    .alert a { color: inherit; }
+
+    /* الحقول: خط سفلي فقط */
+    .field { margin-bottom: 1.15em; }
+    .field label {
+      display: block; font-size: 1.15em; font-weight: 700;
+      color: var(--ink); margin-bottom: .05em;
+    }
+    .field input {
+      width: 100%; font-size: 1.15em; font-weight: 400; color: var(--ink);
+      font-family: inherit; background: transparent;
+      padding: .2em .1em; border: none; outline: none;
+      border-bottom: .1em solid var(--ink);
+      transition: border-color .25s var(--ease), box-shadow .25s var(--ease);
+    }
+    .field input::placeholder { color: #a7a3b3; font-weight: 400; }
+    .field input:focus { border-bottom-color: var(--blue-soft); box-shadow: 0 .28em .5em -.32em rgba(96, 165, 250, .9); }
+
+    /* الزر: لمعة + موجة + انضغاط */
+    .btn-login {
+      position: relative; overflow: hidden;
+      width: 100%; cursor: pointer; font-family: inherit;
+      font-size: 1.28em; font-weight: 700; color: #fff;
+      background: var(--blue); border: none; border-radius: 3em;
+      padding: .62em 0; margin-top: .3em;
+      transition: background .22s var(--ease), transform .12s var(--ease), box-shadow .22s var(--ease);
+    }
+    .btn-login::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(100deg, transparent 24%, rgba(255, 255, 255, .45) 50%, transparent 76%);
+      transform: translateX(-130%);
+    }
+    .btn-login:hover { background: var(--blue-dark); box-shadow: 0 10px 24px rgba(37, 99, 235, .48); }
+    .btn-login:hover::after { animation: shimmer 720ms var(--ease); }
+    .btn-login:active { transform: scale(.97); }
+    @keyframes shimmer { from { transform: translateX(-130%); } to { transform: translateX(130%); } }
+
+    .ripple {
+      position: absolute; border-radius: 50%; background: #fff; opacity: .34;
+      transform: scale(0); pointer-events: none;
+      animation: rippleGo 620ms var(--ease-out) forwards;
+    }
+    @keyframes rippleGo { to { transform: scale(1); opacity: 0; } }
+
+    .alt {
+      margin: 1.05em 0 0; text-align: center;
+      font-size: 1.02em; color: var(--ink-soft);
+    }
+    .alt a { color: var(--ink); font-weight: 700; text-decoration: none; border-bottom: 1px dashed var(--ink-soft); }
+    .alt a:hover { border-bottom-style: solid; }
+
+    /* مؤشر الكتابة */
+    .typing { margin-top: .8em; text-align: center; font-size: .95em; color: var(--ink-soft); opacity: 0; transition: opacity .3s var(--ease); }
+    .container.cover .typing,
+    .container:has(#password:focus) .typing { opacity: 1; }
+
+    /* ================= الجوال ================= */
+    @media (max-width: 460px) {
+      .container { font-size: 13.5px; }
+      .card { padding: 2.2em 1.7em 1.7em; }
+      .ecg { opacity: .32; }
+    }
+
+    /* ================= تقليل الحركة ================= */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== ✨ الخلفية الحيّة ===== -->
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <svg class="ecg" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+    <path id="ecgBase" class="base" pathLength="1"></path>
+    <path id="ecgPulse" class="pulse" pathLength="1"></path>
+  </svg>
+
+  <!-- ===== المشهد (يتحرّك قليلاً مع المؤشر) ===== -->
+  <div class="stage" id="stage">
+    <div class="container" id="container">
+      <!-- الباندا -->
+      <div class="panda" aria-hidden="true">
+        <div class="ear ear-l"></div>
+        <div class="ear ear-r"></div>
+        <div class="face">
+          <div class="eye eye-l"><i></i><span class="lid"></span></div>
+          <div class="eye eye-r"><i></i><span class="lid"></span></div>
+          <div class="blush blush-l"></div>
+          <div class="blush blush-r"></div>
+          <div class="nose"></div>
+          <div class="mouth"></div>
+        </div>
+        <div class="hand hand-l"></div>
+        <div class="hand hand-r"></div>
+        <div class="paw paw-l"></div>
+        <div class="paw paw-r"></div>
+      </div>
+
+      <!-- بطاقة الدخول -->
+      <div class="card">
+        <h1>تسجيل الدخول</h1>
+        <p class="sub">نظام الإنذار المبكر لإنتان الدم</p>
+
+        {% if err %}<div class="alert bad">⚠️ {{ err }}</div>{% endif %}
+        {% if msg %}<div class="alert ok">✅ {{ msg }}</div>{% endif %}
+        {% if needs_setup %}
+        <div class="alert info">
+          👑 لا يوجد مدير نظام بعد — <a href="/setup">أنشئ حساب مدير النظام الآن</a>.
+        </div>
+        {% endif %}
+
+        <form method="post" action="/login" autocomplete="on">
+          <div class="field">
+            <label for="username">اسم المستخدم:</label>
+            <input type="text" id="username" name="username" placeholder="اكتب اسم المستخدم…"
+                   autocomplete="username" required autofocus />
+          </div>
+          <div class="field">
+            <label for="password">كلمة المرور:</label>
+            <input type="password" id="password" name="password" placeholder="اكتب كلمة المرور…"
+                   autocomplete="current-password" required />
+          </div>
+          <button class="btn-login" type="submit" id="btnLogin">دخول</button>
+        </form>
+
+        <p class="alt">مريض جديد؟ <a href="/register">أنشئ حسابك وسجّل ملفك الطبي</a></p>
+        <div class="typing">🙈 لا تخف… الباندا لا ينظر إلى كلمة المرور</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* ===== 1) خط نبضة القلب ===== */
+    (function drawEcg() {
+      var beats = 5, seg = 1000 / beats, d = "M0,60";
+      for (var i = 0; i < beats; i++) {          // نرسم 5 نبضات متتالية
+        var x = i * seg;
+        d += " H" + (x + seg * 0.42)             // خط مستقيم
+           + " l6,-9 l5,9"                       // موجة P
+           + " l5,0 l7,-44 l8,84 l7,-40"         // موجة QRS
+           + " l5,0 l7,-17 l6,17"                // موجة T
+           + " H" + (x + seg);
+      }
+      var a = document.getElementById("ecgBase");
+      var b = document.getElementById("ecgPulse");
+      if (a) a.setAttribute("d", d);
+      if (b) b.setAttribute("d", d);
+    })();
+
+    /* ===== 2) حركة 3D تتبع المؤشر ===== */
+    (function tilt() {
+      var stage = document.getElementById("stage");
+      var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+      if (!stage || !fine || REDUCED) return;
+      var MAX = 5, raf = 0, mx = 0, my = 0;   /* درجة ميلان هادئة ومتوازنة */
+
+      function apply() {
+        raf = 0;
+        var r = stage.getBoundingClientRect();
+        var cx = Math.max(-1, Math.min(1, (mx - r.left) / r.width - .5));
+        var cy = Math.max(-1, Math.min(1, (my - r.top) / r.height - .5));
+        stage.style.transform =
+          "perspective(1100px) rotateY(" + (cx * MAX).toFixed(2) + "deg)" +
+          " rotateX(" + (-cy * MAX).toFixed(2) + "deg)";
+      }
+      document.addEventListener("pointermove", function (e) {
+        mx = e.clientX; my = e.clientY;
+        if (!raf) raf = requestAnimationFrame(apply);
+      }, { passive: true });
+      document.addEventListener("pointerleave", function () { stage.style.transform = ""; });
+    })();
+
+    /* ===== 3) موجة ضوئية على زر الدخول ===== */
+    (function rippleOn() {
+      var btn = document.getElementById("btnLogin");
+      if (!btn || REDUCED) return;
+      btn.addEventListener("pointerdown", function (e) {
+        var r = btn.getBoundingClientRect();
+        var size = Math.max(r.width, r.height) * 2;
+        var s = document.createElement("span");
+        s.className = "ripple";
+        s.style.width = s.style.height = size + "px";
+        s.style.left = (e.clientX - r.left - size / 2) + "px";
+        s.style.top = (e.clientY - r.top - size / 2) + "px";
+        btn.appendChild(s);
+        s.addEventListener("animationend", function () { s.remove(); }, { once: true });
+      });
+    })();
+
+    /* ===== 4) احتياط للمتصفحات القديمة (بدل :has) ===== */
+    (function fallbackCover() {
+      if (window.CSS && CSS.supports && CSS.supports("selector(:has(*))")) return;
+      var box = document.getElementById("container");
+      var pwd = document.getElementById("password");
+      if (!box || !pwd) return;
+      var cover = function (on) { box.classList.toggle("cover", on); };
+      pwd.addEventListener("focusin", function () { cover(true); });
+      pwd.addEventListener("focusout", function () { cover(false); });
+    })();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}تقرير الحالة #{{ case.id }} — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>🧬 تقرير الحالة #{{ case.id }}</h1>
+  <p class="muted">
+    المريض <a href="/patients/{{ patient.id }}"><b>{{ patient.full_name }}</b></a>
+    ({{ patient.code }}) · {{ case.created_at }}
+  </p>
+  <div class="head-actions">
+    <a class="btn primary" href="/cases/{{ case.id }}/print" target="_blank">🖨️ طباعة / حفظ PDF</a>
+    <a class="btn ghost" href="/cases/{{ case.id }}/csv">⬇️ CSV</a>
+    <a class="btn ghost" href="/patients/{{ patient.id }}">↩ ملف المريض</a>
+  </div>
+</div>
+
+<div class="split">
+  <div>
+    <section class="panel risk-card {{ 'critical' if case.probability >= 0.8 }}" style="border-color:{{ risk_color }}">
+      <div class="risk-head">
+        <div>
+          <div class="big-pct" style="color:{{ risk_color }}"
+               data-count="{{ (case.probability * 100)|round(1) }}" data-suffix="%" data-decimals="1">0%</div>
+          <div class="muted">احتمال الإنتان</div>
+        </div>
+        <div class="risk-side">
+          <span class="pill p-{{ case.risk_level|risk_slug }}">
+            {{ case.risk_level }}{% if case.probability >= 0.8 %}<span class="pulse-dot"></span>{% endif %}
+          </span>
+          <div class="muted">النموذج: {{ result.best_model }}</div>
+          <div class="muted">القرار: {{ 'إنتان' if case.prediction else 'لا إنتان' }}</div>
+        </div>
+      </div>
+      <div class="gauge"><div style="width:{{ (case.probability * 100)|round(1) }}%;background:{{ risk_color }}"></div></div>
+      <div class="metrics">
+        <span>qSOFA <b>{{ result.findings.qsofa }}</b></span>
+        <span>SIRS <b>{{ result.findings.sirs }}/4</b></span>
+        <span>مؤشر الصدمة <b>{{ result.findings.shock_index }}</b></span>
+        <span>MAP <b>{{ result.findings.map }}</b></span>
+        <span>اللاكتات <b>{{ result.findings.lactate }}</b></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab on" data-tab="reasons">الأسباب (SHAP)</button>
+        <button class="tab" data-tab="clinical">ملاحظات سريرية</button>
+        <button class="tab" data-tab="refs">الأدلة (PubMed)</button>
+        <button class="tab" data-tab="report">التقرير الكامل</button>
+      </div>
+
+      <div id="tab-reasons" class="tab-panel">
+        <ul class="clean">
+          {% for r in result.reasons %}<li class="up">{{ r }}</li>{% endfor %}
+        </ul>
+      </div>
+
+      <div id="tab-clinical" class="tab-panel" hidden>
+        <ul class="clean">
+          {% for l in result.findings.lines %}<li>{{ l }}</li>{% endfor %}
+        </ul>
+        <h3>💡 التوصيات الإرشادية</h3>
+        <ul class="clean">
+          {% for g in result.guidance %}<li>{{ g }}</li>{% endfor %}
+        </ul>
+      </div>
+
+      <div id="tab-refs" class="tab-panel" hidden>
+        {% if result.pubmed_query %}<div class="muted">استعلام PubMed: <code>{{ result.pubmed_query }}</code></div>{% endif %}
+        <ul class="clean refs">
+          {% for ref in result.references %}
+            {% if ref.error %}<li>{{ ref.error }}</li>
+            {% else %}
+            <li><b>{{ ref.title }}</b> — {{ ref.journal }} ({{ ref.year }})<br>
+              <a href="{{ ref.url }}" target="_blank">فتح في PubMed ↗</a></li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div id="tab-report" class="tab-panel" hidden>
+        <pre class="report">{{ result.report }}</pre>
+      </div>
+    </section>
+
+    {% if result.explanation and result.explanation.force_plot_png %}
+    <section class="panel">
+      <h2>📊 مخطط التأثير (SHAP Force Plot)</h2>
+      <img class="force" alt="SHAP force plot"
+           src="data:image/png;base64,{{ result.explanation.force_plot_png }}" />
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="sticky">
+    <section class="panel">
+      <h2>🩺 القياسات المُدخلة</h2>
+      <ul class="kv">
+        {% for key, value in payload.items() %}
+          {% set s = specs.get(key) %}
+          <li><span>{{ s.label if s else key }}</span>
+              <b>{{ value }}{% if s and s.unit %} <small class="muted">{{ s.unit }}</small>{% endif %}</b></li>
+        {% endfor %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // تبديل تبويبات التقرير مع انتقال انزلاقي ناعم
+  document.querySelectorAll(".tab").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (b) { b.classList.remove("on"); });
+      btn.classList.add("on");
+      ["reasons", "clinical", "refs", "report"].forEach(function (name) {
+        var panel = document.getElementById("tab-" + name);
+        if (name === btn.dataset.tab) sg.showPanel(panel.id);   // إظهار مع حركة دخول
+        else panel.hidden = true;                               // إخفاء الباقي
+      });
+    });
+  });
+</script>
+{% endblock %}

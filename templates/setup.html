@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}إنشاء مدير النظام — SepsisGuard{% endblock %}
+{% block content %}
+<div class="auth-wrap single">
+  <div class="auth-card wide-card">
+    <h1>👑 إنشاء حساب مدير النظام</h1>
+    <p class="muted">
+      هذه الخطوة تُنفَّذ <b>مرة واحدة عند أول تشغيل</b>. أنشئ حساب المدير بنفسك —
+      لا يوجد في النظام أي حساب بكلمة مرور افتراضية معروفة.
+    </p>
+
+    <form method="post" action="/setup" class="form grid2">
+      <label>الاسم الكامل <span class="req">*</span>
+        <input type="text" name="full_name" required autofocus />
+      </label>
+      <label>رقم الجوال
+        <input type="tel" name="phone" />
+      </label>
+      <label>اسم المستخدم <span class="req">*</span>
+        <input type="text" name="username" autocomplete="username" required minlength="3" />
+      </label>
+      <label>كلمة المرور <span class="req">*</span>
+        <input type="password" name="password" autocomplete="new-password" required minlength="8" />
+      </label>
+      <label>تأكيد كلمة المرور <span class="req">*</span>
+        <input type="password" name="confirm" autocomplete="new-password" required minlength="8" />
+      </label>
+      <div class="grid-actions">
+        <button class="btn primary" type="submit">إنشاء الحساب والدخول كمدير</button>
+      </div>
+    </form>
+
+    <div class="note">
+      🔐 <b>صلاحيات مدير النظام:</b> إنشاء الحسابات وتعديلها وحذفها، تغيير الأدوار، الإيقاف والتفعيل،
+      إعادة تعيين كلمات المرور، ومتابعة كل عملية في سجل التدقيق.<br>
+      💡 كلمة المرور يجب أن تكون <b>8 أحرف على الأقل</b> لأن هذا الحساب الأعلى صلاحية في النظام.
+    </div>
+  </div>
+</div>
+{% endblock %}

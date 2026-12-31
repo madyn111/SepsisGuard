@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}لوحة المعلومات — SepsisGuard{% endblock %}
+{% block content %}
+
+{% if patient_view %}
+  {# ============ لوحة المريض ============ #}
+  <div class="page-head">
+    <h1>مرحباً {{ user.full_name }} 👋</h1>
+    <p class="muted">هذه لوحتك الشخصية: حالتك الحالية وسجل نتائجك.</p>
+  </div>
+
+  {% if patient %}
+  <div class="cards">
+    <div class="stat"><span class="k">رقم الملف</span><span class="v">{{ patient.code }}</span></div>
+    <div class="stat"><span class="k">عدد التحليلات</span>
+      <span class="v" data-count="{{ cases|length }}" data-decimals="0">0</span></div>
+    <div class="stat"><span class="k">آخر نتيجة</span>
+      <span class="v">{% if cases %}<span data-count="{{ (cases[0].probability * 100)|round(1) }}"
+        data-suffix="%" data-decimals="1">0%</span>{% else %}—{% endif %}</span></div>
+    <div class="stat"><span class="k">المستوى</span>
+      <span class="v small">{% if cases %}{{ cases[0].risk_level }}{% else %}—{% endif %}</span></div>
+  </div>
+
+  <section class="panel">
+    <h2>📈 تطوّر خطر الإنتان عبر الزمن</h2>
+    {{ chart|safe }}
+  </section>
+
+  <section class="panel">
+    <h2>🗂️ سجل نتائجي</h2>
+    {% if cases %}
+    <table class="table">
+      <thead><tr><th>#</th><th>التاريخ</th><th>الاحتمال</th><th>المستوى</th><th>النتيجة</th><th></th></tr></thead>
+      <tbody>
+      {% for c in cases %}
+        <tr>
+          <td>{{ loop.revindex }}</td>
+          <td>{{ c.created_at }}</td>
+          <td><b>{{ (c.probability * 100)|round(1) }}%</b></td>
+          <td><span class="pill p-{{ c.risk_level|risk_slug }}">{{ c.risk_level }}</span></td>
+          <td>{{ 'إنتان' if c.prediction else 'لا إنتان' }}</td>
+          <td><a class="btn tiny" href="/cases/{{ c.id }}">التفاصيل</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">لا توجد نتائج بعد — سيسجّلها فريقك الطبي عند الفحص.</p>
+    {% endif %}
+  </section>
+  {% else %}
+    <p class="empty">لا يوجد ملف طبي مرتبط بحسابك بعد. راجع إدارة النظام.</p>
+  {% endif %}
+
+{% else %}
+  {# ============ لوحة الطاقم ============ #}
+  <div class="page-head">
+    <h1>لوحة المعلومات</h1>
+    <p class="muted">نظرة سريعة على النشاط والحالات الأكثر خطورة.</p>
+    <div class="head-actions">
+      <a class="btn primary" href="/patients/new">➕ تسجيل مريض جديد</a>
+      <a class="btn ghost" href="/triage">🚨 طابور الفرز</a>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="stat"><span class="k">إجمالي المرضى</span>
+      <span class="v" data-count="{{ stats.patients }}" data-decimals="0">0</span></div>
+    <div class="stat"><span class="k">إجمالي التحليلات</span>
+      <span class="v" data-count="{{ stats.cases }}" data-decimals="0">0</span></div>
+    <div class="stat"><span class="k">تحليلات اليوم</span>
+      <span class="v" data-count="{{ stats.today_cases }}" data-decimals="0">0</span></div>
+    <div class="stat warn"><span class="k">حالات حرجة اليوم</span>
+      <span class="v" data-count="{{ stats.critical_today }}" data-decimals="0">0</span></div>
+    <div class="stat"><span class="k">متوسط الخطر</span>
+      <span class="v" data-count="{{ (stats.avg_probability * 100)|round(1) }}"
+            data-suffix="%" data-decimals="1">0%</span></div>
+  </div>
+
+  <div class="split">
+    <section class="panel">
+      <h2>🚨 طابور الفرز — الأخطر أولاً</h2>
+      {% if triage %}
+      <table class="table">
+        <thead><tr><th>المريض</th><th>الخطر</th><th>المستوى</th><th>التاريخ</th><th></th></tr></thead>
+        <tbody>
+        {% for c in triage %}
+          <tr>
+            <td><b>{{ c.full_name }}</b><br><span class="muted">{{ c.patient_code }}</span></td>
+            <td><b>{{ (c.probability * 100)|round(1) }}%</b></td>
+            <td><span class="pill p-{{ c.risk_level|risk_slug }}">{{ c.risk_level }}{% if c.probability >= 0.8 %}<span class="pulse-dot"></span>{% endif %}</span></td>
+            <td class="muted">{{ c.created_at[5:16] }}</td>
+            <td><a class="btn tiny" href="/cases/{{ c.id }}">عرض</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">لا توجد حالات محفوظة بعد.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>📊 توزيع مستويات الخطورة</h2>
+      {{ distribution|safe }}
+      <h2 style="margin-top:18px">🕒 أحدث التحليلات</h2>
+      {% if recent %}
+      <ul class="feed">
+        {% for c in recent %}
+        <li>
+          <a href="/cases/{{ c.id }}">{{ c.full_name }}</a>
+          <span class="pill p-{{ c.risk_level|risk_slug }}">{{ c.risk_level }}</span>
+          <span class="muted">{{ (c.probability * 100)|round(1) }}% · {{ c.created_at[5:16] }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">لا يوجد نشاط بعد.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endif %}
+
+{% endblock %}

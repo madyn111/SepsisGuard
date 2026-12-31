@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}طابور الفرز — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>🚨 طابور الفرز</h1>
+  <p class="muted">أحدث حالة لكل مريض، مرتّبة تلقائياً من الأخطر إلى الأقل — لمتابعة الأولويات فوراً.</p>
+</div>
+
+<section class="panel">
+  {% if queue %}
+  <table class="table">
+    <thead><tr><th>الأولوية</th><th>المريض</th><th>الخطر</th><th>المستوى</th><th>qSOFA</th><th>اللاكتات</th><th>آخر تحليل</th><th></th></tr></thead>
+    <tbody>
+    {% for c in queue %}
+      <tr class="{{ 'row-critical' if c.probability >= 0.8 }}">
+        <td><span class="rank rank-{{ loop.index if loop.index <= 3 else 'n' }}">{{ loop.index }}</span></td>
+        <td><a href="/patients/{{ c.pid }}"><b>{{ c.full_name }}</b></a><br><span class="muted">{{ c.patient_code }}</span></td>
+        <td><b>{{ (c.probability * 100)|round(1) }}%</b>
+            <div class="gauge sm"><div style="width:{{ (c.probability * 100)|round(1) }}%;background:{{ c.risk_level|risk_color }}"></div></div></td>
+        <td><span class="pill p-{{ c.risk_level|risk_slug }}">{{ c.risk_level }}{% if c.probability >= 0.8 %}<span class="pulse-dot"></span>{% endif %}</span></td>
+        <td>{{ c.result.findings.qsofa if c.result.findings }}</td>
+        <td>{{ c.result.findings.lactate if c.result.findings }}</td>
+        <td class="muted">{{ c.created_at[5:16] }}</td>
+        <td><a class="btn tiny" href="/cases/{{ c.id }}">عرض</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">لا توجد حالات محفوظة بعد. <a href="/patients/new">سجّل مريضاً</a> وابدأ التحليل.</p>
+  {% endif %}
+</section>
+{% endblock %}

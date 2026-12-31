@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}تسجيل مريض جديد — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>تسجيل مريض جديد</h1>
+  <p class="muted">أدخل البيانات الأساسية، ثم انتقل مباشرة إلى إدخال القياسات وتحليل الحالة.</p>
+</div>
+
+<section class="panel narrow">
+  <form method="post" action="/patients/new" class="form grid2">
+    <label>الاسم الكامل <span class="req">*</span>
+      <input type="text" name="full_name" required autofocus />
+    </label>
+    <label>الرقم الوطني / رقم الهوية
+      <input type="text" name="national_id" />
+    </label>
+    <label>العمر
+      <input type="number" name="age" min="1" max="120" step="1" />
+    </label>
+    <label>الجنس
+      <select name="sex">
+        {% for opt in sex_options %}<option value="{{ opt.value }}">{{ opt.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>رقم الجوال
+      <input type="tel" name="phone" />
+    </label>
+    <label class="full">ملاحظات
+      <textarea name="notes" rows="2" placeholder="تشخيص مبدئي، قسم التنويم، أي ملاحظة مهمة…"></textarea>
+    </label>
+    <div class="grid-actions">
+      <button class="btn primary" type="submit">حفظ ومتابعة لإدخال القياسات</button>
+      <a class="btn ghost" href="/patients">إلغاء</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

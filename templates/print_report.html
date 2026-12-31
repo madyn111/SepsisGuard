@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!--
+  SepsisGuard — نسخة التقرير القابلة للطباعة (تُحفظ كـ PDF من المتصفح)
+  الصفحة مستقلة بأنماطها لتظهر نظيفة عند الطباعة على ورق أبيض.
+-->
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>تقرير SepsisGuard — {{ patient.full_name }} — {{ case.created_at }}</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: "Segoe UI", Tahoma, sans-serif; color: #16233f; margin: 0; padding: 24px; background: #f4f7fc; }
+    .sheet { max-width: 900px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 28px 32px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+    .doc-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #2563eb; padding-bottom: 14px; margin-bottom: 18px; }
+    .doc-head h1 { margin: 0 0 4px; font-size: 22px; color: #0f2a5c; }
+    .doc-head .sub { color: #5a6a86; font-size: 13px; }
+    .logo { font-size: 30px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin: 14px 0; }
+    .row { display: flex; justify-content: space-between; border-bottom: 1px dashed #cfd8e6; padding: 5px 0; font-size: 14px; }
+    .row span { color: #5a6a86; }
+    h2 { font-size: 16px; color: #0f2a5c; border-right: 5px solid #2563eb; padding-right: 8px; margin: 22px 0 10px; }
+    .banner { border: 2px solid; border-radius: 12px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .pct { font-size: 40px; font-weight: 800; line-height: 1; }
+    .badge { display: inline-block; padding: 4px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    ul { padding-right: 18px; margin: 6px 0; }
+    li { margin-bottom: 6px; font-size: 14px; }
+    pre { white-space: pre-wrap; background: #f6f8fc; border: 1px solid #dde5f0; border-radius: 10px; padding: 14px; font-size: 13px; font-family: inherit; }
+    .chart-wrap img { width: 100%; border: 1px solid #dde5f0; border-radius: 10px; }
+    .foot { margin-top: 22px; border-top: 1px solid #dde5f0; padding-top: 10px; color: #5a6a86; font-size: 12px; text-align: center; }
+    .print-bar { max-width: 900px; margin: 0 auto 14px; display: flex; gap: 10px; justify-content: flex-end; }
+    .print-bar button, .print-bar a { cursor: pointer; border: none; border-radius: 10px; padding: 10px 18px;
+      font-size: 15px; font-weight: 700; text-decoration: none; }
+    .print-bar button { background: #2563eb; color: #fff; }
+    .print-bar a { background: #e8eefb; color: #16233f; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .sheet { box-shadow: none; border-radius: 0; padding: 0; max-width: none; }
+      .print-bar { display: none; }
+      h2 { page-break-after: avoid; }
+      .avoid-break { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <button onclick="window.print()">🖨️ طباعة / حفظ كـ PDF</button>
+    <a href="/cases/{{ case.id }}">↩ رجوع للحالة</a>
+  </div>
+
+  <div class="sheet">
+    <div class="doc-head">
+      <div>
+        <h1>🧬 تقرير SepsisGuard الاستشاري</h1>
+        <div class="sub">نظام الإنذار المبكر لإنتان الدم — تنبؤ + تفسير SHAP + أدلة PubMed</div>
+      </div>
+      <div class="logo">⚕️</div>
+    </div>
+
+    <div class="grid">
+      <div class="row"><span>المريض</span><b>{{ patient.full_name }}</b></div>
+      <div class="row"><span>رقم الملف</span><b>{{ patient.code }}</b></div>
+      <div class="row"><span>العمر / الجنس</span><b>{{ patient.age|int if patient.age is not none else '—' }} / {{ 'ذكر' if patient.sex == 1 else ('أنثى' if patient.sex == 0 else '—') }}</b></div>
+      <div class="row"><span>تاريخ التحليل</span><b>{{ case.created_at }}</b></div>
+      <div class="row"><span>الرقم الوطني</span><b>{{ patient.national_id or '—' }}</b></div>
+      <div class="row"><span>رقم الحالة</span><b>#{{ case.id }}</b></div>
+    </div>
+
+    <div class="banner avoid-break" style="border-color:{{ case.risk_level|risk_color }}">
+      <div>
+        <div class="pct" style="color:{{ case.risk_level|risk_color }}">{{ (case.probability * 100)|round(1) }}%</div>
+        <div class="sub">احتمال الإنتان</div>
+      </div>
+      <div style="text-align:left">
+        <span class="badge" style="background:{{ case.risk_level|risk_color }}22;color:{{ case.risk_level|risk_color }}">
+          {{ case.risk_level }}</span>
+        <div class="sub" style="margin-top:6px">
+          النموذج: {{ result.best_model }} · القرار: {{ 'إنتان' if case.prediction else 'لا إنتان' }}</div>
+      </div>
+    </div>
+
+    <h2>1) القياسات المُدخلة</h2>
+    <div class="grid">
+      {% for key, value in payload.items() %}
+        {% set s = specs.get(key) %}
+        <div class="row"><span>{{ s.label if s else key }}</span><b>{{ value }}{% if s and s.unit %} {{ s.unit }}{% endif %}</b></div>
+      {% endfor %}
+    </div>
+
+    <h2>2) الملاحظات السريرية</h2>
+    <ul>
+      {% for l in result.findings.lines %}<li>{{ l }}</li>{% endfor %}
+    </ul>
+
+    <h2>3) {{ 'الأسباب الرئيسية' if case.probability >= 0.5 else 'العوامل المخفّضة للخطر' }} (SHAP)</h2>
+    <ul>
+      {% for r in result.reasons %}<li>{{ r }}</li>{% endfor %}
+    </ul>
+
+    <h2>4) التوصيات الإرشادية</h2>
+    <ul>
+      {% for g in result.guidance %}<li>{{ g }}</li>{% endfor %}
+    </ul>
+
+    {% if result.explanation and result.explanation.force_plot_png %}
+    <h2>5) مخطط تأثير العوامل (SHAP)</h2>
+    <div class="chart-wrap avoid-break">
+      <img alt="SHAP force plot" src="data:image/png;base64,{{ result.explanation.force_plot_png }}" />
+    </div>
+    {% endif %}
+
+    <h2>{{ 6 if result.explanation and result.explanation.force_plot_png else 5 }}) الأدلة العلمية (PubMed)</h2>
+    {% if result.pubmed_query %}<div class="sub">استعلام البحث: <code>{{ result.pubmed_query }}</code></div>{% endif %}
+    <ul>
+      {% for ref in result.references %}
+        {% if ref.error %}<li>{{ ref.error }}</li>
+        {% else %}<li><b>{{ ref.title }}</b> — {{ ref.journal }} ({{ ref.year }}) · <span class="sub">{{ ref.url }}</span></li>{% endif %}
+      {% endfor %}
+    </ul>
+
+    <div class="foot">
+      تم إنشاء هذا التقرير آلياً بواسطة وكيل SepsisGuard · بواسطة {{ user.full_name }} ({{ ROLES[user.role] }})<br>
+      ⚕️ أداة دعم قرار تعليمية ولا تُغني عن التقييم الطبي السريري.
+    </div>
+  </div>
+</body>
+</html>

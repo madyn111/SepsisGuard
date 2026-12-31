@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}تعديل {{ target.full_name }} — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>✏️ تعديل حساب: {{ target.full_name }}</h1>
+  <p class="muted">عدّل كل بيانات الحساب: الاسم، اسم الدخول، الجوال، الدور، الحالة، وكلمة المرور.</p>
+  <div class="head-actions">
+    <a class="btn ghost" href="/admin/users">↩ قائمة المستخدمين</a>
+  </div>
+</div>
+
+<div class="split">
+  <section class="panel">
+    <h2>بيانات الحساب</h2>
+    <form method="post" action="/admin/users/{{ target.id }}/edit" class="form grid2">
+      <label>الاسم الكامل <span class="req">*</span>
+        <input type="text" name="full_name" value="{{ target.full_name }}" required />
+      </label>
+      <label>اسم المستخدم <span class="req">*</span>
+        <input type="text" name="username" value="{{ target.username }}" required minlength="3" />
+      </label>
+      <label>رقم الجوال
+        <input type="tel" name="phone" value="{{ target.phone or '' }}" />
+      </label>
+      <label>التخصص / القسم
+        <input type="text" name="specialty" value="{{ target.specialty or '' }}" />
+      </label>
+      <label>الدور
+        <select name="role">
+          {% for key, label in ROLES.items() %}
+          <option value="{{ key }}" {% if key == target.role %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>الحالة
+        <select name="is_active">
+          <option value="1" {% if target.is_active %}selected{% endif %}>نشط</option>
+          <option value="0" {% if not target.is_active %}selected{% endif %}>موقوف</option>
+        </select>
+      </label>
+      <label>كلمة مرور جديدة <span class="muted">(اتركها فارغة لعدم التغيير)</span>
+        <input type="text" name="password" placeholder="••••••" />
+      </label>
+      <div class="grid-actions">
+        <button class="btn primary" type="submit">💾 حفظ التعديلات</button>
+        <a class="btn ghost" href="/admin/users">إلغاء</a>
+      </div>
+    </form>
+
+    <div class="note">
+      ⚠️ حمايات تلقائية: لا يمكنك إيقاف حسابك الحالي أو تغيير دوره، ولا يمكن إلغاء
+      <b>آخر مدير نظام نشط</b> — حتى لا يُقفل النظام.
+    </div>
+  </section>
+
+  <aside class="sticky">
+    <section class="panel">
+      <h2>📇 معلومات الحساب</h2>
+      <ul class="kv">
+        <li><span>المعرّف</span><b>#{{ target.id }}</b></li>
+        <li><span>الدور</span><b>{{ ROLES[target.role] }}</b></li>
+        <li><span>التخصص / القسم</span><b>{{ target.specialty or '—' }}</b></li>
+        <li><span>الحالة</span><b>{{ 'نشط' if target.is_active else 'موقوف' }}</b></li>
+        <li><span>أُنشئ في</span><b>{{ target.created_at }}</b></li>
+        {% if patient %}<li><span>ملف المريض</span><b><a href="/patients/{{ patient.id }}">{{ patient.code }}</a></b></li>{% endif %}
+      </ul>
+    </section>
+
+    {% if target.id != user.id %}
+    <section class="panel">
+      <h2>🗑️ منطقة الخطر</h2>
+      <p class="muted">حذف الحساب نهائي (لا يمكن التراجع). ملفات المرضى وحالاتهم لا تُحذف بحذف الحساب.</p>
+      <form method="post" action="/admin/users/{{ target.id }}/action"
+            onsubmit="return confirm('حذف الحساب «{{ target.username }}» نهائياً؟');">
+        <input type="hidden" name="action" value="delete" />
+        <button class="btn danger wide" type="submit">حذف الحساب نهائياً</button>
+      </form>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+# ملفات لا تُنسخ داخل صورة Docker (تُصغّر الحجم كثيرًا)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.gitignore
+.idea/
+.vscode/
+
+# بيانات التدريب الضخمة (لا يحتاجها الموقع — النماذج جاهزة في models/)
+data/
+
+# مخرجات التطوير والتوثيق
+figures/
+docs/
+scripts/
+project.ipynb
+*.html
+
+# أدوات محلية
+*.log
+*.db
+*.sqlite3

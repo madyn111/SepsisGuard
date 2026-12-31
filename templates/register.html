@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}حساب مريض جديد — SepsisGuard{% endblock %}
+{% block content %}
+<div class="auth-wrap single">
+  <div class="auth-card wide-card">
+    <h1>إنشاء حساب مريض</h1>
+    <p class="muted">سجّل بياناتك الأساسية، وسيُنشأ لك ملف طبي مرتبط بحسابك — ترى فيه كل نتائجك.</p>
+
+    <form method="post" action="/register" class="form grid2">
+      <label>الاسم الكامل <span class="req">*</span>
+        <input type="text" name="full_name" required />
+      </label>
+      <label>الرقم الوطني / رقم الهوية
+        <input type="text" name="national_id" />
+      </label>
+      <label>العمر
+        <input type="number" name="age" min="1" max="120" step="1" />
+      </label>
+      <label>الجنس
+        <select name="sex">
+          {% for opt in sex_options %}
+          <option value="{{ opt.value }}">{{ opt.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>رقم الجوال
+        <input type="tel" name="phone" />
+      </label>
+      <label>اسم المستخدم <span class="req">*</span>
+        <input type="text" name="username" autocomplete="username" required />
+      </label>
+      <label>كلمة المرور <span class="req">*</span>
+        <input type="password" name="password" autocomplete="new-password" required />
+      </label>
+      <label>تأكيد كلمة المرور <span class="req">*</span>
+        <input type="password" name="confirm" autocomplete="new-password" required />
+      </label>
+      <div class="grid-actions">
+        <button class="btn primary" type="submit">إنشاء الحساب والدخول</button>
+        <a class="btn ghost" href="/login">لدي حساب بالفعل</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

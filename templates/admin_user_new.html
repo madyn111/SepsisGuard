@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}إنشاء حساب جديد — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>➕ إنشاء حساب جديد</h1>
+  <p class="muted">اختر نوع الحساب — لكل دور صفحة مخصّصة بحقوله المناسبة، وكل شخص له حسابه المستقل.</p>
+  <div class="head-actions">
+    <a class="btn ghost" href="/admin/users">↩ قائمة المستخدمين</a>
+  </div>
+</div>
+
+<div class="role-cards">
+  <a class="role-card" href="/admin/users/new/doctor">
+    <span class="role-icon">🩺</span>
+    <b>حساب طبيب</b>
+    <small>يسجّل المرضى، يحلّل الحالات، يعدّل ويحذف ملفات المرضى، ويصدّر التقارير.</small>
+    <span class="role-go">إنشاء حساب طبيب ←</span>
+  </a>
+
+  <a class="role-card" href="/admin/users/new/nurse">
+    <span class="role-icon">💉</span>
+    <b>حساب ممرض/ممرضة</b>
+    <small>يسجّل المرضى ويشغّل التحليل ويسجّل القياسات، بلا صلاحية حذف الملفات.</small>
+    <span class="role-go">إنشاء حساب ممرض ←</span>
+  </a>
+
+  <a class="role-card" href="/admin/users/new/patient">
+    <span class="role-icon">🧑</span>
+    <b>حساب مريض</b>
+    <small>يُنشأ له ملف طبي مرتبط بحسابه، ويرى قياساته ونتائجه وتقاريره فقط.</small>
+    <span class="role-go">إنشاء حساب مريض ←</span>
+  </a>
+
+  <a class="role-card danger-card" href="/admin/users/new/admin">
+    <span class="role-icon">👑</span>
+    <b>حساب مدير نظام</b>
+    <small>صلاحيات كاملة: إدارة كل الحسابات والأدوار وسجل التدقيق. (كلمة مرور 8 أحرف على الأقل)</small>
+    <span class="role-go">إنشاء حساب مدير ←</span>
+  </a>
+</div>
+
+<div class="note">
+  💡 كل حساب مستقل تماماً: لكل شخص اسم دخول وكلمة مرور خاصان به، وتظهر في سجل التدقيق
+  كل عملية باسم صاحبها — فتعرف دائماً <b>من فعل ماذا ومتى</b>.
+</div>
+{% endblock %}

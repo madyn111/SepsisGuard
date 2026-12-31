@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}حسابي — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>⚙️ حسابي</h1>
+  <p class="muted">بياناتك وتغيير كلمة المرور.</p>
+</div>
+
+<div class="split">
+  <section class="panel narrow">
+    <h2>🔒 تغيير كلمة المرور</h2>
+    <form method="post" action="/settings/password" class="form">
+      <label>كلمة المرور الحالية <input type="password" name="old" required /></label>
+      <label>كلمة المرور الجديدة <input type="password" name="new" required minlength="6" /></label>
+      <label>تأكيد كلمة المرور الجديدة <input type="password" name="confirm" required minlength="6" /></label>
+      <button class="btn primary" type="submit">حفظ كلمة المرور</button>
+    </form>
+  </section>
+
+  <aside class="sticky">
+    <section class="panel">
+      <h2>📇 بياناتي</h2>
+      <ul class="kv">
+        <li><span>الاسم</span><b>{{ user.full_name }}</b></li>
+        <li><span>اسم المستخدم</span><b>{{ user.username }}</b></li>
+        <li><span>الدور</span><b>{{ ROLES[user.role] }}</b></li>
+        <li><span>التخصص / القسم</span><b>{{ user.specialty or '—' }}</b></li>
+        <li><span>الجوال</span><b>{{ user.phone or '—' }}</b></li>
+        {% if patient %}<li><span>رقم الملف</span><b>{{ patient.code }}</b></li>{% endif %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

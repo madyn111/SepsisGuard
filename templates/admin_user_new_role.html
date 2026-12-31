@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}إنشاء حساب {{ role_label }} — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>
+    {% if role == 'doctor' %}🩺{% elif role == 'nurse' %}💉{% elif role == 'patient' %}🧑{% else %}👑{% endif %}
+    إنشاء حساب {{ role_label }}
+  </h1>
+  <p class="muted">
+    {% if role == 'doctor' %}حساب مستقل للطبيب: يسجّل المرضى ويحلّل الحالات ويتابع تقاريرهم.
+    {% elif role == 'nurse' %}حساب مستقل للممرض/الممرضة: يسجّل المرضى والقياسات ويشغّل التحليل.
+    {% elif role == 'patient' %}حساب مستقل للمريض مع ملف طبي مرتبط به يرى فيه نتائجه فقط.
+    {% else %}حساب مدير نظام بصلاحيات كاملة على النظام والمستخدمين.{% endif %}
+  </p>
+  <div class="head-actions">
+    <a class="btn ghost" href="/admin/users/new">↩ تغيير نوع الحساب</a>
+    <a class="btn ghost" href="/admin/users">قائمة المستخدمين</a>
+  </div>
+</div>
+
+<div class="split">
+  <section class="panel">
+    <h2>بيانات الحساب</h2>
+    <form method="post" action="/admin/users/new/{{ role }}" class="form grid2">
+      <label>الاسم الكامل <span class="req">*</span>
+        <input type="text" name="full_name" required autofocus
+               {% if role == 'doctor' %}placeholder="د. محمد العتيبي"{% endif %} />
+      </label>
+      <label>رقم الجوال
+        <input type="tel" name="phone" placeholder="05xxxxxxxx" />
+      </label>
+
+      {% if role in ('doctor', 'nurse') %}
+      <label>التخصص / القسم
+        <input type="text" name="specialty"
+               placeholder="{{ 'طب الحالات الحرجة — عناية مركزة' if role == 'doctor' else 'قسم العناية المركزة' }}" />
+      </label>
+      <div></div>
+      {% endif %}
+
+      {% if role == 'patient' %}
+      <label>الرقم الوطني / رقم الهوية
+        <input type="text" name="national_id" />
+      </label>
+      <label>العمر
+        <input type="number" name="age" min="1" max="120" step="1" />
+      </label>
+      <label>الجنس
+        <select name="sex">
+          {% for opt in sex_options %}<option value="{{ opt.value }}">{{ opt.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <div></div>
+      {% endif %}
+
+      <label>اسم المستخدم <span class="req">*</span>
+        <input type="text" name="username" required minlength="3"
+               placeholder="{{ 'dr.mohammed' if role == 'doctor' else ('nurse.khaled' if role == 'nurse' else ('pt.ahmed' if role == 'patient' else 'admin2')) }}" />
+      </label>
+      <label>كلمة المرور <span class="req">*</span>
+        <input type="password" name="password" required minlength="{{ 8 if role == 'admin' else 6 }}" />
+      </label>
+      <label>تأكيد كلمة المرور <span class="req">*</span>
+        <input type="password" name="confirm" required minlength="{{ 8 if role == 'admin' else 6 }}" />
+      </label>
+      <div></div>
+
+      <div class="grid-actions">
+        <button class="btn primary" type="submit">إنشاء حساب {{ role_label }}</button>
+        <a class="btn ghost" href="/admin/users/new">إلغاء</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="sticky">
+    <section class="panel">
+      <h2>🔐 صلاحيات هذا الدور</h2>
+      <ul class="clean">
+        {% if role == 'doctor' %}
+        <li>تسجيل المرضى وإدخال القياسات</li>
+        <li>تشغيل الوكيل (تنبؤ + SHAP + PubMed)</li>
+        <li>تعديل وحذف ملفات المرضى</li>
+        <li>تصدير التقارير PDF/CSV</li>
+        <li>طابور الفرز والتحليل السريع</li>
+        {% elif role == 'nurse' %}
+        <li>تسجيل المرضى وإدخال القياسات</li>
+        <li>تشغيل الوكيل (تنبؤ + SHAP + PubMed)</li>
+        <li>تصدير التقارير PDF/CSV</li>
+        <li>طابور الفرز والتحليل السريع</li>
+        <li class="up">لا يملك صلاحية حذف ملفات المرضى</li>
+        {% elif role == 'patient' %}
+        <li>يرى ملفه الطبي ونتائجه فقط</li>
+        <li>مخطط تطوّر الخطر عبر الزمن</li>
+        <li>تحميل تقاريره PDF/CSV</li>
+        <li class="up">لا يرى أي مريض آخر ولا يدير الحسابات</li>
+        {% else %}
+        <li>إنشاء وتعديل وحذف كل الحسابات</li>
+        <li>تغيير الأدوار والإيقاف/التفعيل</li>
+        <li>إعادة تعيين كلمات المرور</li>
+        <li>متابعة سجل التدقيق كاملاً</li>
+        <li>كل صلاحيات الطبيب أيضاً</li>
+        {% endif %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>📇 ملاحظة</h2>
+      <p class="muted">
+        كل حساب مستقل: لكل شخص اسم دخول وكلمة مرور خاصان به. يمكنك تعديل أي حساب
+        لاحقاً من قائمة المستخدمين، وتظهر كل عملياته باسمه في سجل التدقيق.
+      </p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

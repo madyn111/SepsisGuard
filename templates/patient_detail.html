@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}ملف {{ patient.full_name }} — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>👤 {{ patient.full_name }}</h1>
+  <p class="muted">ملف <code>{{ patient.code }}</code> · أُنشئ في {{ patient.created_at }}</p>
+  <div class="head-actions">
+    {% if can_edit %}<a class="btn primary" href="/patients/{{ patient.id }}/analyze">🧠 تحليل حالة جديدة</a>{% endif %}
+    <a class="btn ghost" href="/patients/{{ patient.id }}/csv">⬇️ تصدير CSV</a>
+    {% if user.role in ('admin', 'doctor') %}
+    <form method="post" action="/patients/{{ patient.id }}/delete" class="inline"
+          onsubmit="return confirm('حذف ملف المريض وكل حالاته نهائياً؟');">
+      <button class="btn danger" type="submit">🗑️ حذف الملف</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="split">
+  <div>
+    <section class="panel">
+      <h2>📈 تطوّر خطر الإنتان</h2>
+      {{ chart|safe }}
+    </section>
+
+    <section class="panel">
+      <h2>🗂️ سجل التحليلات ({{ cases|length }})</h2>
+      {% if cases %}
+      <table class="table">
+        <thead><tr><th>#</th><th>التاريخ</th><th>الاحتمال</th><th>المستوى</th><th>النتيجة</th><th>qSOFA</th><th>SIRS</th><th></th></tr></thead>
+        <tbody>
+        {% for c in cases %}
+          <tr>
+            <td>{{ loop.revindex }}</td>
+            <td>{{ c.created_at }}</td>
+            <td><b>{{ (c.probability * 100)|round(1) }}%</b></td>
+            <td><span class="pill p-{{ c.risk_level|risk_slug }}">{{ c.risk_level }}</span></td>
+            <td>{{ 'إنتان' if c.prediction else 'لا إنتان' }}</td>
+            <td>{{ c.result.findings.qsofa if c.result.findings }}</td>
+            <td>{{ c.result.findings.sirs if c.result.findings }}</td>
+            <td><a class="btn tiny" href="/cases/{{ c.id }}">التفاصيل</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">لا توجد تحليلات بعد.
+        {% if can_edit %}<a href="/patients/{{ patient.id }}/analyze">ابدأ أول تحليل</a>.{% endif %}</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="sticky">
+    {% if latest %}
+    <section class="panel risk-card {{ 'critical' if latest.probability >= 0.8 }}"
+             style="border-color:{{ latest.risk_level|risk_color }}">
+      <h2>آخر نتيجة</h2>
+      <div class="big-pct" style="color:{{ latest.risk_level|risk_color }}"
+           data-count="{{ (latest.probability * 100)|round(1) }}" data-suffix="%" data-decimals="1">0%</div>
+      <span class="pill p-{{ latest.risk_level|risk_slug }}">
+        {{ latest.risk_level }}{% if latest.probability >= 0.8 %}<span class="pulse-dot"></span>{% endif %}
+      </span>
+      <div class="muted" style="margin-top:8px">{{ latest.created_at }}</div>
+      <a class="btn primary wide" href="/cases/{{ latest.id }}" style="margin-top:12px">عرض التقرير الكامل</a>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <h2>📌 البيانات الأساسية</h2>
+      <ul class="kv">
+        <li><span>الرقم الوطني</span><b>{{ patient.national_id or '—' }}</b></li>
+        <li><span>العمر</span><b>{{ patient.age|int if patient.age is not none else '—' }}</b></li>
+        <li><span>الجنس</span><b>{{ 'ذكر' if patient.sex == 1 else ('أنثى' if patient.sex == 0 else '—') }}</b></li>
+        <li><span>الجوال</span><b>{{ patient.phone or '—' }}</b></li>
+        <li><span>ملاحظات</span><b>{{ patient.notes or '—' }}</b></li>
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

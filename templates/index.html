@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}تحليل سريع — SepsisGuard{% endblock %}
+
+{% block head %}
+<style>
+  /* أنماط خاصة بصفحة التحليل السريع (مستقلة عن بقية الصفحات) */
+  .quick .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; }
+  @media (max-width: 1000px) { .quick .wrap { grid-template-columns: 1fr; } }
+  .quick fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 12px; }
+  .quick legend { padding: 0 8px; color: var(--accent); font-weight: 700; font-size: 13px; }
+  .quick .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (max-width: 520px) { .quick .grid { grid-template-columns: 1fr; } }
+  .quick label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .quick .risk-line { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 10px; }
+  .quick .risk-line .pct { font-size: 34px; font-weight: 800; }
+  .quick .chip { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .quick .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .quick .badge { background: rgba(56,189,248,.14); color: var(--accent); border: 1px solid var(--line);
+                  padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="quick">
+  <div class="page-head">
+    <h1>⚡ التحليل السريع</h1>
+    <p class="muted">تجربة فورية بلا حفظ في السجل — للمقارنة بين النماذج وفحص حالة عابرة.
+      <span class="badge">أفضل نموذج: {{ best_name }}</span></p>
+  </div>
+
+  <div class="wrap">
+    <!-- ============== عمود الإدخال ============== -->
+    <div class="panel">
+      <h2>👤 بيانات المريض</h2>
+      <div class="muted">أدخل العلامات الحيوية والتحاليل. متوسط الضغط يُحسب تلقائياً إن تُرك فارغاً.</div>
+
+      {% for group_name, keys in groups.items() %}
+      <fieldset>
+        <legend>{{ group_name }}</legend>
+        <div class="grid">
+          {% for key in keys %}
+            {% set s = specs.get(key) %}
+            {% if s %}
+            <div>
+              <label for="{{ key }}">{{ s.label }} {% if s.unit %}<span class="muted">({{ s.unit }})</span>{% endif %}</label>
+              {% if key == 'Sex' %}
+              <select id="{{ key }}" data-key="{{ key }}">
+                {% for opt in sex_options %}
+                <option value="{{ opt.value }}" {% if opt.value == s.default %}selected{% endif %}>{{ opt.label }}</option>
+                {% endfor %}
+              </select>
+              {% else %}
+              <input type="number" id="{{ key }}" data-key="{{ key }}" step="{{ s.step }}"
+                     min="{{ s.min }}" max="{{ s.max }}" value="{{ s.default }}" />
+              {% endif %}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+
+      <div class="actions">
+        <button class="btn primary" id="btnRun" onclick="runAgent()">🚀 تشغيل الوكيل (تحليل + أدلة)</button>
+        <button class="btn ghost" onclick="loadExample('critical')">مثال حالة خطرة</button>
+        <button class="btn ghost" onclick="loadExample('stable')">مثال حالة مستقرة</button>
+      </div>
+      <div id="err" class="muted" style="margin-top:8px"></div>
+    </div>
+
+    <!-- ============== عمود النتائج ============== -->
+    <div class="panel">
+      <h2>🧠 تحليل الوكيل</h2>
+      <div class="muted">اضغط «تشغيل الوكيل» لبدء التحليل الشامل.</div>
+
+      <div id="emptyState" class="muted" style="padding:30px 0;text-align:center">
+        لا توجد نتائج بعد. أدخل القيم ثم شغّل الوكيل.
+      </div>
+
+      <div id="results" style="display:none">
+        <div class="risk-line">
+          <span class="pct" id="pct">0%</span>
+          <span class="muted">خطر الإنتان</span>
+          <span class="chip" id="level">—</span>
+        </div>
+        <div class="gauge"><div id="gaugeBar"></div></div>
+        <div class="muted" id="metaLine" style="margin-top:6px"></div>
+
+        <div class="tabs" style="margin-top:14px">
+          <button class="tab on" data-tab="reasons" onclick="switchTab('reasons')">الأسباب (SHAP)</button>
+          <button class="tab" data-tab="shap" onclick="switchTab('shap')">مخطط التأثير</button>
+          <button class="tab" data-tab="clinical" onclick="switchTab('clinical')">ملاحظات سريرية</button>
+          <button class="tab" data-tab="refs" onclick="switchTab('refs')">الأدلة (PubMed)</button>
+          <button class="tab" data-tab="report" onclick="switchTab('report')">التقرير الكامل</button>
+        </div>
+
+        <div id="tab-reasons" class="tab-panel"><ul class="clean" id="reasonsList"></ul></div>
+        <div id="tab-shap" class="tab-panel" hidden><img id="forceImg" class="force" alt="SHAP force plot" /></div>
+        <div id="tab-clinical" class="tab-panel" hidden>
+          <ul class="clean" id="clinicalList"></ul>
+          <h3>💡 التوصيات الإرشادية</h3>
+          <ul class="clean" id="guidanceList"></ul>
+        </div>
+        <div id="tab-refs" class="tab-panel" hidden>
+          <div class="muted" id="queryLine" style="margin-bottom:8px"></div>
+          <ul class="clean refs" id="refsList"></ul>
+        </div>
+        <div id="tab-report" class="tab-panel" hidden><pre class="report" id="reportText"></pre></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== مقارنة النماذج ============== -->
+  <div class="panel">
+    <h2>📊 مقارنة النماذج (بيانات اختبار مستقلة — مرضى مختلفون)</h2>
+    <div class="muted">مرتبة حسب F1. نراقب AUROC و PR-AUC و Recall لأن كل مقياس يكشف زاوية مختلفة.</div>
+    <table class="table mini">
+      <thead>
+        <tr><th>النموذج</th><th>AUROC</th><th>PR-AUC</th><th>Recall</th><th>Precision</th><th>F1</th><th>Accuracy</th><th>Brier</th></tr>
+      </thead>
+      <tbody>
+        {% for m in models %}
+        <tr {% if m.is_best %}style="color:var(--accent);font-weight:700"{% endif %}>
+          <td>{{ m.name }}{% if m.is_best %} ⭐{% endif %}</td>
+          <td>{{ '%.3f'|format(m.roc_auc) }}</td>
+          <td>{{ '%.3f'|format(m.pr_auc) }}</td>
+          <td>{{ '%.3f'|format(m.recall) }}</td>
+          <td>{{ '%.3f'|format(m.precision) }}</td>
+          <td>{{ '%.3f'|format(m.f1) }}</td>
+          <td>{{ '%.3f'|format(m.accuracy) }}</td>
+          <td>{{ '%.3f'|format(m.brier) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // أمثلة جاهزة لتعبئة الحقول
+  const EXAMPLES = {
+    critical: { Age: 72, Sex: 1, HR: 128, O2Sat: 90, Temp: 38.9, SBP: 86, DBP: 54, MAP: 63,
+      Resp: 28, GCS: 13, WBC: 17.5, Platelets: 95, Creatinine: 2.1, Lactate: 4.2, Bilirubin: 2.0,
+      Glucose: 180, BUN: 34, pH: 7.28, CRP: 180, Hct: 33 },
+    stable: { Age: 45, Sex: 0, HR: 78, O2Sat: 98, Temp: 36.8, SBP: 122, DBP: 76, MAP: 91,
+      Resp: 16, GCS: 15, WBC: 8.2, Platelets: 260, Creatinine: 0.9, Lactate: 1.1, Bilirubin: 0.6,
+      Glucose: 105, BUN: 14, pH: 7.4, CRP: 4, Hct: 42 },
+  };
+
+  function loadExample(name) {  // تعبئة الحقول بمثال
+    const ex = EXAMPLES[name];
+    for (const [k, v] of Object.entries(ex)) {
+      const el = document.querySelector(`[data-key="${k}"]`);
+      if (el) el.value = v;
+    }
+    document.getElementById("err").textContent = "تم تحميل المثال. اضغط «تشغيل الوكيل».";
+  }
+
+  function gather() {  // جمع قيم الإدخال
+    const payload = {};
+    document.querySelectorAll("[data-key]").forEach((el) => { payload[el.dataset.key] = parseFloat(el.value); });
+    return payload;
+  }
+
+  function switchTab(name) {  // تبديل التبويبات مع انتقال انزلاقي ناعم
+    ["reasons", "shap", "clinical", "refs", "report"].forEach((t) => {
+      const panel = document.getElementById("tab-" + t);
+      if (t === name) sg.showPanel(panel.id);   // إظهار مع حركة دخول
+      else panel.hidden = true;                 // إخفاء الباقي
+    });
+    document.querySelectorAll(".quick .tab").forEach((el) => {
+      el.classList.toggle("on", el.dataset.tab === name);
+    });
+  }
+
+  async function runAgent() {  // تشغيل الوكيل
+    const btn = document.getElementById("btnRun");
+    const err = document.getElementById("err");
+    sg.startLoading(btn, "جارٍ التحليل والبحث في PubMed");   // مؤشر أنيق + نبض قلب
+    err.textContent = "";
+    try {
+      const res = await fetch("/agent/analyze", {  // طلب الوكيل (بجلسة المستخدم الحالي)
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(gather()),
+      });
+      if (!res.ok) throw new Error("فشل الطلب: " + res.status);
+      render(await res.json());
+    } catch (e) {
+      err.textContent = "حدث خطأ: " + e.message;
+    } finally {
+      sg.stopLoading(btn);
+    }
+  }
+
+  function render(data) {  // عرض النتائج
+    document.getElementById("emptyState").style.display = "none";
+    document.getElementById("results").style.display = "block";
+
+    const pct = data.probability * 100;
+    const pctEl = document.getElementById("pct");
+    pctEl.style.color = data.risk_color;
+    sg.count(pctEl, pct, { suffix: "%", decimals: 1, duration: 1100 });  // عدّاد يصعد من 0
+    const level = document.getElementById("level");
+    level.textContent = data.risk_level;
+    level.style.background = data.risk_color + "33";
+    level.style.color = data.risk_color;
+    const bar = document.getElementById("gaugeBar");
+    bar.style.width = pct.toFixed(1) + "%";
+    bar.style.background = data.risk_color;
+
+    document.getElementById("metaLine").textContent =
+      "النموذج: " + data.best_model + " · " + data.findings.qsofa + " qSOFA · " +
+      data.findings.sirs + "/4 SIRS · مؤشر الصدمة " + data.findings.shock_index;
+
+    const fill = (id, items) => {
+      const box = document.getElementById(id);
+      box.innerHTML = "";
+      (items || []).forEach((text) => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        box.appendChild(li);
+      });
+    };
+    fill("reasonsList", data.reasons);
+    document.querySelectorAll("#reasonsList li").forEach((li) => li.classList.add("up"));
+    fill("clinicalList", data.findings.lines);
+    fill("guidanceList", data.guidance);
+
+    const img = document.getElementById("forceImg");
+    if (data.explanation && data.explanation.force_plot_png) {
+      img.src = "data:image/png;base64," + data.explanation.force_plot_png;
+      img.style.display = "block";
+    } else { img.style.display = "none"; }
+
+    const refs = document.getElementById("refsList");
+    refs.innerHTML = "";
+    (data.references || []).forEach((ref) => {
+      const li = document.createElement("li");
+      if (ref.error) { li.textContent = ref.error; }
+      else {
+        li.innerHTML = `<b>${ref.title || ""}</b> — ${ref.journal || ""} (${ref.year || ""})` +
+          `<br><a href="${ref.url}" target="_blank">فتح في PubMed ↗</a>`;
+      }
+      refs.appendChild(li);
+    });
+    document.getElementById("queryLine").textContent = "استعلام PubMed: " + (data.pubmed_query || "—");
+    document.getElementById("reportText").textContent = data.report || "";
+    switchTab("reasons");
+  }
+</script>
+{% endblock %}

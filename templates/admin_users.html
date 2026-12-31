@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}إدارة المستخدمين — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>👥 إدارة المستخدمين</h1>
+  <p class="muted">إنشاء الحسابات، تغيير الأدوار، الإيقاف/التفعيل، وإعادة تعيين كلمات المرور.</p>
+  <div class="head-actions">
+    <a class="btn primary" href="/admin/users/new">➕ إنشاء حساب جديد</a>
+  </div>
+</div>
+
+<div class="split">
+  <section class="panel">
+    <h2>المستخدمون ({{ users|length }})</h2>
+    <table class="table">
+      <thead><tr><th>المستخدم</th><th>الاسم</th><th>التخصص / القسم</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr class="{{ 'row-off' if not u.is_active }}">
+          <td><a href="/admin/users/{{ u.id }}"><code>{{ u.username }}</code></a>{% if u.id == user.id %} <span class="muted">(أنت)</span>{% endif %}</td>
+          <td>{{ u.full_name }}</td>
+          <td class="muted">{{ u.specialty or '—' }}</td>
+          <td><span class="pill role-{{ u.role }}">{{ ROLES[u.role] }}</span></td>
+          <td>{% if u.is_active %}<span class="pill p-low">نشط</span>{% else %}<span class="pill p-high">موقوف</span>{% endif %}</td>
+          <td class="actions-cell">
+            <a class="btn tiny primary" href="/admin/users/{{ u.id }}">✏️ تعديل</a>
+            <form method="post" action="/admin/users/{{ u.id }}/action" class="inline">
+              <input type="hidden" name="action" value="toggle" />
+              <button class="btn tiny ghost" type="submit">{{ 'إيقاف' if u.is_active else 'تفعيل' }}</button>
+            </form>
+            <form method="post" action="/admin/users/{{ u.id }}/action" class="inline"
+                  onsubmit="return resetPassword(this);">
+              <input type="hidden" name="action" value="password" />
+              <input type="hidden" name="password" />
+              <button class="btn tiny ghost" type="submit">🔑 كلمة مرور</button>
+            </form>
+            {% if u.id != user.id %}
+            <form method="post" action="/admin/users/{{ u.id }}/action" class="inline"
+                  onsubmit="return confirm('حذف الحساب نهائياً؟');">
+              <input type="hidden" name="action" value="delete" />
+              <button class="btn tiny danger" type="submit">حذف</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <aside class="sticky">
+    <section class="panel">
+      <h2>➕ إنشاء حساب جديد</h2>
+      <p class="muted">لكل دور صفحة مخصّصة بحقوله المناسبة، وكل شخص له حسابه المستقل.</p>
+      <div class="stack">
+        <a class="btn primary wide" href="/admin/users/new/doctor">🩺 إنشاء حساب طبيب</a>
+        <a class="btn wide" href="/admin/users/new/nurse">💉 إنشاء حساب ممرض/ممرضة</a>
+        <a class="btn wide" href="/admin/users/new/patient">🧑 إنشاء حساب مريض</a>
+        <a class="btn wide" href="/admin/users/new/admin">👑 إنشاء حساب مدير نظام</a>
+      </div>
+      <div class="hint">عند اختيار «مريض» يُنشأ له ملف طبي مرتبط تلقائياً.</div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // طلب كلمة مرور جديدة قبل الإرسال
+  function resetPassword(form) {
+    const value = prompt("كلمة المرور الجديدة (6 أحرف على الأقل):");
+    if (!value || value.length < 6) return false;
+    form.password.value = value;
+    return true;
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}تحليل حالة {{ patient.full_name }} — SepsisGuard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>🧠 تحليل حالة: {{ patient.full_name }}</h1>
+  <p class="muted">ملف <code>{{ patient.code }}</code> — أدخل العلامات الحيوية والتحاليل ثم شغّل الوكيل،
+     وستُحفظ النتيجة تلقائياً في ملف المريض.</p>
+  <div class="head-actions">
+    <a class="btn ghost" href="/patients/{{ patient.id }}">↩ ملف المريض</a>
+  </div>
+</div>
+
+<form method="post" action="/patients/{{ patient.id }}/analyze" id="analyzeForm">
+  <div class="split">
+    <div>
+      {% for group_name, keys in groups.items() %}
+      <section class="panel">
+        <h2>{{ group_name }}</h2>
+        <div class="fields">
+          {% for key in keys %}
+            {% set s = specs.get(key) %}
+            {% if s %}
+            <label>{{ s.label }} {% if s.unit %}<span class="muted">({{ s.unit }})</span>{% endif %}
+              {% if key == 'Sex' %}
+              <select name="{{ key }}" data-key="{{ key }}">
+                {% for opt in sex_options %}
+                <option value="{{ opt.value }}" {% if opt.value == defaults.get(key) %}selected{% endif %}>{{ opt.label }}</option>
+                {% endfor %}
+              </select>
+              {% else %}
+              <input type="number" name="{{ key }}" data-key="{{ key }}" step="{{ s.step }}"
+                     min="{{ s.min }}" max="{{ s.max }}" value="{{ defaults.get(key) }}" />
+              {% endif %}
+            </label>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+
+    <aside class="sticky">
+      <section class="panel">
+        <h2>⚙️ خيارات التشغيل</h2>
+        <label class="check">
+          <input type="checkbox" name="use_pubmed" value="1" checked />
+          البحث عن أدلة علمية في PubMed
+        </label>
+        <div class="hint">عند التعطيل يعمل التحليل بلا إنترنت (تنبؤ + SHAP + تقرير فقط).</div>
+
+        <div class="stack">
+          <button class="btn primary wide" type="submit">🚀 تشغيل الوكيل وحفظ النتيجة</button>
+          <button class="btn ghost wide" type="button" onclick="loadExample('critical')">مثال حالة خطرة</button>
+          <button class="btn ghost wide" type="button" onclick="loadExample('stable')">مثال حالة مستقرة</button>
+          <button class="btn ghost wide" type="button" onclick="loadDefaults()">إعادة القيم الافتراضية</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>📌 بيانات المريض</h2>
+        <ul class="kv">
+          <li><span>الرمز</span><b>{{ patient.code }}</b></li>
+          <li><span>العمر</span><b>{{ patient.age|int if patient.age is not none else '—' }}</b></li>
+          <li><span>الجنس</span><b>{{ 'ذكر' if patient.sex == 1 else ('أنثى' if patient.sex == 0 else '—') }}</b></li>
+          {% if patient.notes %}<li><span>ملاحظات</span><b>{{ patient.notes }}</b></li>{% endif %}
+        </ul>
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // أمثلة جاهزة (نفس أمثلة الواجهة الأصلية)
+  const EXAMPLES = {
+    critical: { Age: 72, Sex: 1, HR: 128, O2Sat: 90, Temp: 38.9, SBP: 86, DBP: 54, MAP: 63,
+      Resp: 28, GCS: 13, WBC: 17.5, Platelets: 95, Creatinine: 2.1, Lactate: 4.2, Bilirubin: 2.0,
+      Glucose: 180, BUN: 34, pH: 7.28, CRP: 180, Hct: 33 },
+    stable: { Age: 45, Sex: 0, HR: 78, O2Sat: 98, Temp: 36.8, SBP: 122, DBP: 76, MAP: 91,
+      Resp: 16, GCS: 15, WBC: 8.2, Platelets: 260, Creatinine: 0.9, Lactate: 1.1, Bilirubin: 0.6,
+      Glucose: 105, BUN: 14, pH: 7.4, CRP: 4, Hct: 42 },
+  };
+  const DEFAULTS = {{ defaults|tojson }};
+
+  function setValues(map) {  // تعبئة الحقول بقيم
+    for (const [k, v] of Object.entries(map)) {
+      const el = document.querySelector(`[data-key="${k}"]`);
+      if (el) el.value = v;
+    }
+  }
+  function loadExample(name) { setValues(EXAMPLES[name]); toast("تم تحميل المثال ✅"); }
+  function loadDefaults() { setValues(DEFAULTS); toast("تمت إعادة القيم الافتراضية"); }
+
+  // عند الإرسال: تحويل الزر بسلاسة إلى مؤشر تحميل أنيق مع نبض قلب مصغّر
+  document.getElementById("analyzeForm").addEventListener("submit", function () {
+    const btn = this.querySelector("button[type=submit]");
+    sg.startLoading(btn, "جارٍ التحليل وبناء التقرير");
+  });
+</script>
+{% endblock %}
