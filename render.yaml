@@ -1,0 +1,26 @@
+# =============================================================================
+#  render.yaml — نشر بنقرة واحدة على Render (https://render.com)
+#  افتح: New + → Blueprint → اختر مستودع SepsisGuard
+# =============================================================================
+services:
+  - type: web
+    name: sepsisguard
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # كوكي آمن (HTTPS)
+      - key: SEPSISGUARD_HTTPS
+        value: "1"
+      # مفتاح توقيع الجلسات — يولّده Render تلقائياً
+      - key: SEPSISGUARD_SECRET
+        generateValue: true
+      # حساب مدير النظام (سيطلبه Render منك عند الإنشاء — sync:false)
+      - key: SEPSISGUARD_ADMIN_USER
+        sync: false
+      - key: SEPSISGUARD_ADMIN_PASS
+        sync: false
+      - key: SEPSISGUARD_ADMIN_NAME
+        value: مدير النظام
